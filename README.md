@@ -1,24 +1,29 @@
-# SeiCore AI
+# SeiCore AI — 72V LiFePO₄ EV Battery Pack & BMS Telemetry
 
-**Electric motorcycle battery monitor · ESP32, C++, NimBLE, JK Smart BMS**
+**Electric motorcycle battery pack & real-time BLE monitoring · ESP32, C++ (PlatformIO), NimBLE, JK Smart BMS**
 
-I wanted to see how the battery behaved under acceleration and regenerative braking. I assembled a 46-cell LiFePO₄ pack in a 23S2P arrangement and wrote firmware to collect readings from the battery management system (BMS).
+I built a 72V LiFePO₄ battery pack for my electric motorcycle and wanted to observe how individual cell voltages, discharge load, and regenerative braking behaved during real road riding rather than relying on a rough percentage estimate.
 
-## From BLE fragments to readings
+## My Role & Development Approach
 
-The BMS sends a 300-byte frame in several BLE notifications. I wrote a parser to reassemble the fragments and check the last byte against the calculated checksum. I tested the parser with four Unity tests.
+- **Hardware (hands-on):** Designed and assembled the **46-cell LiFePO₄ pack (23S2P, ~73.6V)**, wired and configured the **JK Smart BMS (`JK-BD6A24S10P`)**, and installed the ESP32 telemetry module on the motorcycle.
+- **Firmware & Verification (AI-assisted coding + real-hardware testing):** Defined system requirements and used AI-assisted development to create the ESP32 C++ BLE firmware (`NimBLE-Arduino`). I flashed, debugged, and road-tested the firmware directly against the live JK BMS and analyzed the collected field data.
 
-The firmware reports every 3 seconds while riding and every 30 seconds when parked. This kept the log small while retaining more detail during a ride.
+## How the Telemetry Firmware Works (`firmware/`)
 
-## What the ride data showed
+- Connects to the JK Smart BMS over BLE GATT (`0xFFE0` / `0xFFE1`), sends the protocol handshake (`0x97` / `0x96`), reassembles fragmented notifications into the **300-byte Frame `0x02`**, and verifies the byte-299 checksum.
+- Uses adaptive reporting (**3 s** while riding, **30 s** while parked) and a 30-second hardware watchdog to keep uploads stable and storage compact.
+- All Wi-Fi credentials and Firebase keys are excluded from this repository—configure your own credentials in `firmware/include/secrets.h` based on `secrets.h.example`.
 
-| Observation | Recorded value |
+## Field Ride Observations (Real Road Testing)
+
+| Observation | Recorded Value |
 | --- | ---: |
-| Field readings over more than 26 hours | 2,981 |
-| Peak discharge current | −64.46 A |
+| Field telemetry points logged (26+ hours) | 2,981+ |
+| Peak discharge current during acceleration | −64.46 A (~4.5 kW) |
 | Peak regenerative braking current | +7.39 A |
-| Median dynamic pack resistance, estimated from ΔV/ΔI | 92.1 mΩ |
+| Median dynamic pack internal resistance (ΔV / ΔI) | ~92.1 mΩ |
 
-A sudden change in load made some cell groups appear to drop further than others. The BMS samples groups in sequence, so a single frame can contain values from different moments in a current spike. That timing difference matters when deciding whether a group is consistently weaker.
+During sudden throttle spikes, some cell groups appeared to sag differently within the same frame. Because the BMS multiplexes cell-group measurements sequentially, rapid current changes introduce timing skew between groups—an important detail when distinguishing true weak cells from transient measurement artifacts.
 
-[← All projects](https://github.com/Supharek#selected-projects)
+[← Back to Profile](https://github.com/Supharek)
